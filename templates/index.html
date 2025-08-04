@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChartBot - SQL to Visualization AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <div class="app-container">
+      <!-- Sidebar -->
+      <div class="sidebar">
+          <div class="sidebar-inner">
+              <div class="logo-container">
+                  <i class="fas fa-database logo-icon"></i>
+                  <h1 class="logo-text">ChartBot SQL</h1>
+                  <button class="sidebar-toggle-btn" id="sidebar-toggle">
+                      <i class="fas fa-chevron-left"></i>
+                  </button>
+              </div>
+              
+              <!-- CHATS section with plus icon -->
+              <div class="sidebar-section">
+                  <div class="sidebar-header" style="display: flex; align-items: center; justify-content: space-between;">
+                      <span style="font-size: 16px; font-weight: bold; letter-spacing: 1px;">CHATS</span>
+                  </div>
+              </div>
+              
+              <div class="sidebar-section">
+                  <h3 class="sidebar-title">QUICK ACTIONS</h3>
+                  <button class="sidebar-btn" id="export-btn">
+                      <i class="fas fa-file-export"></i> 
+                      <span class="btn-text">Export</span>
+                  </button>
+              </div>
+              
+              <div class="sidebar-section">
+                  <h3 class="sidebar-title">SQL EXAMPLES</h3>
+                  <div class="sql-examples">
+                      <button class="sql-example-btn" data-query="SELECT id, first_name, last_name, email FROM users LIMIT 10">
+                          <i class="fas fa-table"></i>
+                          <span>View Users</span>
+                      </button>
+                      <button class="sql-example-btn" data-query="SELECT * FROM students;">
+                          <i class="fas fa-chart-bar"></i>
+                          <span>View Students</span>
+                      </button>
+                      <button class="sql-example-btn" data-query="SELECT grade, COUNT(*) AS total FROM students GROUP BY grade;">
+                          <i class="fas fa-chart-bar"></i>
+                          <span>Students by Grade</span>
+                      </button>
+                  </div>
+              </div>
+              
+              <div class="sidebar-section">
+                  <div class="section-header">
+                      <h3 class="sidebar-title">QUERY HISTORY</h3>
+                      <button class="clear-history" id="clear-history">Clear</button>
+                  </div>
+                  <div class="history-list" id="history-list">
+                      <!-- Dynamically populated -->
+                  </div>
+              </div>
+              
+              <div class="sidebar-footer">
+                  <div class="database-status">
+                      <div class="status-indicator">
+                          <div class="status-dot online"></div>
+                          <span>PostgreSQL Connected</span>
+                      </div>
+                  </div>
+              </div>
+          </div>
+      </div>
+      
+      <!-- Main Content - Unified Interface -->
+      <div class="main-content">
+          <!-- Top Header -->
+          <div class="top-header">
+              <div class="header-left">
+                  <button class="show-sidebar-btn" id="show-sidebar-btn">
+                      <i class="fas fa-bars"></i>
+                  </button>
+                  <div class="app-title">
+                      <h1>SQL Query & Visualization Interface</h1>
+                  </div>
+                  <div class="status-indicator">
+                      <div class="status-dot online"></div>
+                      <span>Online</span>
+                  </div>
+              </div>
+              <div class="header-right">
+                  <button class="header-btn" id="theme-toggle">
+                      <i class="fas fa-moon"></i>
+                  </button>
+                  <button class="header-btn" id="fullscreen-btn">
+                      <i class="fas fa-expand"></i>
+                  </button>
+                  <button class="header-btn" id="chat-clear">
+                      <i class="fas fa-trash-alt"></i>
+                  </button>
+              </div>
+          </div>
+              
+              <div class="chat-messages" id="chat-messages">
+                  <div class="message bot-message animate_animated animate_fadeInUp">
+                      <div class="message-avatar">
+                          <i class="fas fa-database"></i>
+                      </div>
+                      <div class="message-content">
+                          <div class="message-bubble">
+                              <p>Hello! I'm ChartBot SQL AI. Enter any SQL query to fetch data from your PostgreSQL database, and I'll help you create beautiful visualizations!</p>
+                              <div class="sql-help">
+                                  <strong>Try these examples:</strong><br>
+                                  • <code>SELECT * FROM students;</code><br>
+                                  • <code>SELECT * FROM users;</code>
+                              </div>
+                          </div>
+                          <div class="message-time">Just now</div>
+                      </div>
+                  </div>
+              </div>
+
+              <!-- Chart Type Selection (Hidden by default) -->
+              <div class="chart-selection" id="chart-selection" style="display: none;">
+                  <div class="selection-header">
+                      <h4><i class="fas fa-chart-bar"></i> Choose Visualization Type:</h4>
+                  </div>
+                  <div class="chart-options-grid">
+                      <button class="chart-option-btn" data-type="bar">
+                          <i class="fas fa-chart-bar"></i>
+                          <span>Bar Chart</span>
+                          <small>Compare categories</small>
+                      </button>
+                      <button class="chart-option-btn" data-type="line">
+                          <i class="fas fa-chart-line"></i>
+                          <span>Line Chart</span>
+                          <small>Show trends</small>
+                      </button>
+                      <button class="chart-option-btn" data-type="pie">
+                          <i class="fas fa-chart-pie"></i>
+                          <span>Pie Chart</span>
+                          <small>Show proportions</small>
+                      </button>
+                      <button class="chart-option-btn" data-type="scatter">
+                          <i class="fas fa-braille"></i>
+                          <span>Scatter Plot</span>
+                          <small>Find correlations</small>
+                      </button>
+                      <button class="chart-option-btn" data-type="area">
+                          <i class="fas fa-chart-area"></i>
+                          <span>Area Chart</span>
+                          <small>Cumulative data</small>
+                      </button>
+                  </div>
+              </div>
+              
+              <!-- Enhanced Chat Input -->
+              <div class="chat-input-container">
+                  <div class="input-wrapper">
+                      <div class="input-field">
+                          <input type="text" id="chat-input" placeholder="Enter your SQL query (e.g., SELECT * FROM table_name)" autocomplete="off">
+                          <button class="voice-btn" id="voice-btn">
+                              <i class="fas fa-microphone"></i>
+                          </button>
+                      </div>
+                      <button class="send-btn" id="send-btn">
+                          <i class="fas fa-paper-plane"></i>
+                      </button>
+                  </div>
+                  <div class="input-hints">
+                      <span>💡 Enter a SQL query to fetch data, then choose your visualization type</span>
+                  </div>
+              </div>
+          </div>
+      </div>
+  </div>
+  
+  <!-- Enhanced Loading Overlay -->
+  <div class="loading-overlay" id="loading-overlay">
+      <div class="loading-content">
+          <div class="loading-animation">
+              <div class="loading-chart">
+                  <div class="chart-bars">
+                      <div class="bar"></div>
+                      <div class="bar"></div>
+                      <div class="bar"></div>
+                      <div class="bar"></div>
+                  </div>
+              </div>
+          </div>
+          <div class="loading-text">
+              <h3>Processing SQL Query...</h3>
+              <p id="loading-message">Connecting to database</p>
+          </div>
+          <div class="loading-progress">
+              <div class="progress-bar">
+                  <div class="progress-fill" id="progress-fill"></div>
+              </div>
+              <span class="progress-text" id="progress-text">0%</span>
+          </div>
+      </div>
+  </div>
+  
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+  
+  <!-- Export Modal -->
+  <div class="modal" id="export-modal">
+      <div class="modal-content">
+          <div class="modal-header">
+              <h3>Export Chart</h3>
+              <button class="modal-close" id="export-modal-close">&times;</button>
+          </div>
+          <div class="modal-body">
+              <div class="export-options">
+                  <button class="export-option" data-format="png">
+                      <i class="fas fa-image"></i>
+                      <span>PNG Image</span>
+                  </button>
+                  <button class="export-option" data-format="svg">
+                      <i class="fas fa-file-code"></i>
+                      <span>SVG Vector</span>
+                  </button>
+                  <button class="export-option" data-format="pdf">
+                      <i class="fas fa-file-pdf"></i>
+                      <span>PDF Document</span>
+                  </button>
+                  <button class="export-option" data-format="json">
+                      <i class="fas fa-code"></i>
+                      <span>JSON Data</span>
+                  </button>
+              </div>
+              <div class="export-settings">
+                  <div class="setting-group">
+                      <label for="export-width">Width:</label>
+                      <input type="number" id="export-width" value="800" min="100" max="2000">
+                  </div>
+                  <div class="setting-group">
+                      <label for="export-height">Height:</label>
+                      <input type="number" id="export-height" value="600" min="100" max="2000">
+                  </div>
+                  <div class="setting-group">
+                      <label for="export-filename">Filename:</label>
+                      <input type="text" id="export-filename" value="chartbot-sql-export">
+                  </div>
+              </div>
+          </div>
+          <div class="modal-footer">
+              <button class="btn-secondary" id="export-cancel">Cancel</button>
+              <button class="btn-primary" id="export-confirm">Export</button>
+          </div>
+      </div>
+  </div>
+  
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
